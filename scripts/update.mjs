@@ -15,26 +15,17 @@ import { aiEnabled, writeArticles, writeRecap } from './lib/ai.mjs';
 import { buildLeaders, fetchSeasonAverages } from './lib/leaders.mjs';
 import { autoNews, autoNightArticles, autoRecap, createVoice } from './lib/writer.mjs';
 import { buildPlayers } from './lib/players.mjs';
+import { nightDate } from './lib/night.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = join(ROOT, 'public', 'data');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 const useAi = !('no-ai' in args) && aiEnabled();
 
-/**
- * Date US des matches de "la nuit" : la veille, heure de New York.
- * Ex. lancé le 11 à 8 h 30 à Paris (2 h 30 à New York) ou à 20 h à Paris -> matches du 10.
- */
-function nightDate() {
-  if (args.date) return args.date;
-  const d = new Date(Date.now() - 24 * 3600 * 1000);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(d); // YYYY-MM-DD
-}
-
 const log = (...m) => console.log(new Date().toISOString().slice(11, 19), ...m);
 
 async function main() {
-  const date = nightDate();
+  const date = args.date || nightDate();
   log(`Nuit NBA du ${date} — IA : ${useAi ? 'activée' : 'désactivée (résumés automatiques)'}`);
 
   const [board, standingsRaw, newsRaw] = await Promise.all([

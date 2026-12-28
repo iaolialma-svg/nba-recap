@@ -2,11 +2,10 @@ name: Mise à jour quotidienne
 
 on:
   schedule:
-    # Objectif : 8 h heure de Paris toute l'année. GitHub ne connaît que l'heure UTC,
-    # donc deux déclenchements et le job "horaire" ne garde que le bon :
-    # 06:00 UTC = 8 h en été (UTC+2), 07:00 UTC = 8 h en hiver (UTC+1).
-    - cron: '0 6 * * *'
-    - cron: '0 7 * * *'
+    # Objectif : la nuit en ligne à 8 h, heure de Paris. GitHub lance souvent ses tâches
+    # programmées avec plusieurs heures de retard : on en programme donc toutes les 30 min,
+    # et scripts/check.mjs ne laisse passer que celle qui trouve une nuit terminée et pas en ligne.
+    - cron: '7,37 * * * *'
   push:
     branches: [main]
   workflow_dispatch:
@@ -20,31 +19,31 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: daily
-  cancel-in-progress: false
-
 jobs:
-  horaire:
+  verifier:
     runs-on: ubuntu-latest
     outputs:
-      run: ${{ steps.check.outputs.run }}
+      run: ${{ github.event_name != 'schedule' || steps.check.outputs.run == 'true' }}
     steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+        with:
+          ref: main
       - id: check
-        env:
-          CRON: ${{ github.event.schedule }}
-        run: |
-          if [ -z "$CRON" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # Décalage de Paris ce jour-là : +0200 en été, +0100 en hiver.
-          if [ "$(TZ=Europe/Paris date +%z)" = "+0200" ]; then WANTED='0 6 * * *'; else WANTED='0 7 * * *'; fi
-          if [ "$CRON" = "$WANTED" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; echo "Pas 8 h à Paris pour ce déclenchement : rien à faire."; fi
+        if: github.event_name == 'schedule'
+        run: node scripts/check.mjs
 
   update:
-    needs: horaire
-    if: needs.horaire.outputs.run == 'true'
+    needs: verifier
+    if: needs.verifier.outputs.run == 'true'
+    concurrency:
+      group: daily
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main # dernière version, même si un autre lancement vient d'enregistrer des données
       - uses: actions/setup-node@v4
         with:
           node-version: 22
