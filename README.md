@@ -36,7 +36,7 @@ L'appli (dossier `src/`) se contente de lire ces fichiers JSON. Il n'y a ni serv
 4. Lance une première mise à jour : **Actions → Mise à jour quotidienne → Run workflow**.
 5. L'appli est en ligne sur `https://<ton-pseudo>.github.io/nba-recap/`.
 
-Ensuite, tout est automatique : mise à jour à 8 h (heure de Paris, été comme hiver) chaque lendemain de journée de matches. Les jours sans match, rien ne change et l'appli garde la dernière nuit.
+Ensuite, tout est automatique : la nuit est mise en ligne dès que tous les matches sont terminés, avec 8 h (heure de Paris) comme objectif. GitHub ne garantit pas l'heure de ses tâches programmées : le workflow est donc déclenché toutes les 30 minutes et ne fait le travail qu'une fois par nuit. Les jours sans match, rien ne change et l'appli garde la dernière nuit.
 
 ## Installer l'appli sur son téléphone
 
